@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр: Вертикаль власти при последних Романовых</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1e3c72, #2a5298); color: #333; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .trainer { background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); max-width: 720px; width: 100%; overflow: hidden; }
+        .header { background: #2c3e50; color: #fff; padding: 20px 25px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 18px; font-weight: 600; }
+        .counter { font-size: 14px; opacity: 0.85; }
+        .progress-bar { height: 5px; background: #e0e0e0; }
+        .progress-fill { height: 100%; background: #c0392b; transition: width 0.3s; width: 0%; }
+        .content { padding: 25px; }
+        .question-text { font-size: 17px; font-weight: 600; margin-bottom: 18px; line-height: 1.4; color: #2c3e50; }
+        .option { display: block; width: 100%; text-align: left; padding: 12px 16px; margin-bottom: 10px; border: 2px solid #ddd; border-radius: 8px; background: #fafafa; cursor: pointer; font-size: 15px; transition: all 0.2s; }
+        .option:hover:not(.disabled) { border-color: #2a5298; background: #eef3fb; }
+        .option.correct { border-color: #27ae60; background: #d4edda; }
+        .option.incorrect { border-color: #c0392b; background: #f8d7da; }
+        .option.disabled { cursor: default; }
+        .feedback { margin-top: 15px; padding: 14px 16px; border-radius: 8px; font-size: 14px; line-height: 1.5; display: none; }
+        .feedback.show { display: block; }
+        .feedback.ok { background: #eafaf1; border-left: 5px solid #27ae60; }
+        .feedback.no { background: #fdedec; border-left: 5px solid #c0392b; }
+        .feedback strong { display: block; margin-bottom: 6px; }
+        .next-btn { display: none; width: 100%; padding: 13px; margin-top: 18px; background: #2c3e50; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background 0.2s; }
+        .next-btn:hover { background: #1a252f; }
+        .next-btn.show { display: block; }
+        .result { display: none; text-align: center; padding: 10px 0; }
+        .result.show { display: block; }
+        .result h2 { color: #2c3e50; margin-bottom: 10px; }
+        .score-big { font-size: 48px; font-weight: 700; margin: 15px 0; }
+        .score-big.good { color: #27ae60; }
+        .score-big.mid { color: #e67e22; }
+        .score-big.bad { color: #c0392b; }
+        .result-text { font-size: 15px; line-height: 1.5; color: #555; margin-bottom: 20px; }
+        .restart { padding: 12px 28px; background: #2a5298; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+        .restart:hover { background: #1e3c72; }
+    </style>
+</head>
+<body>
+
+<div class="trainer">
+    <div class="header">
+        <h1>Тренажёр: Кто правил империей?</h1>
+        <span class="counter" id="counter">Вопрос 1 / 19</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="content">
+        <div id="quizArea">
+            <div class="question-text" id="questionText"></div>
+            <div id="optionsArea"></div>
+            <div class="feedback" id="feedback"></div>
+            <button class="next-btn" id="nextBtn">Следующий вопрос →</button>
+        </div>
+        <div class="result" id="resultArea">
+            <h2>Тренажёр пройден!</h2>
+            <div class="score-big" id="scoreBig"></div>
+            <div class="result-text" id="resultText"></div>
+            <button class="restart" onclick="restart()">Пройти заново</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const questions = [
+    {
+        q: "Кем воспринимались министры в системе верховной власти при последних императорах?",
+        options: ["Власть придержащими людьми", "Послушными исполнителями", "Независимыми политиками"],
+        correct: 1,
+        note: "Министры были исполнителями. Они «работали» ровно до того момента, пока устраивали императора и его семью, или до выполнения конкретной задачи. Любая инициатива министра была ограничена жёсткими рамками и, по сути, наказуема."
+    },
+    {
+        q: "Расшифруйте аббревиатуру С.Е.И.В.К.",
+        options: [
+            "Собственная Его Императорского Величества Канцелярия",
+            "Совет Единой Императорской Власти и Контроля",
+            "Секретариат Его Императорского Величества по Кадровым вопросам"
+        ],
+        correct: 0,
+        note: "С.Е.И.В.К. — Собственная Его Императорского Величества Канцелярия. Это высший орган управления, через который проходили все государственные бумаги и рескрипты. Должность главноуправляющего Канцелярией (с 1896 по 1917 год её занимал А.С. Танеев) была важнейшим каналом доступа к императору."
+    },
+    {
+        q: "Кому непосредственно подчинялся главноуправляющий С.Е.И.В.К.?",
+        options: [
+            "Императору",
+            "Министру императорского двора",
+            "Председателю Совета министров"
+        ],
+        correct: 0,
+        note: "Главноуправляющий Собственной Его Императорского Величества Канцелярией подчинялся непосредственно Императору. Это подчёркивало особый статус Канцелярии как личного органа управления монарха, стоящего вне системы министерств."
+    },
+    {
+        q: "Как выстраивалась пирамида власти до конца правления Александра II?",
+        options: [
+            "Император → Министры → Великие князья → Царедворцы",
+            "Император → Великие князья → Ближайшие царедворцы → Министры",
+            "Император → Дворцовый комендант → Министры → Великие князья"
+        ],
+        correct: 1,
+        note: "Управление империей носило сугубо семейный характер: Император → Великие Князья → ближайшие царедворцы (министр двора, дворцовый комендант, начальник канцелярии) → министры и высшие чиновники."
+    },
+    {
+        q: "В чьём непосредственном подчинении находился дворцовый комендант?",
+        options: [
+            "Императора (лично)",
+            "Министра императорского двора",
+            "Председателя Совета министров"
+        ],
+        correct: 1,
+        note: "Согласно Положению о Дворцовом коменданте (1905), он находился в непосредственном подчинении Министра Императорского Двора. До 1905 года комендант сохранял вневедомственное положение и подчинялся лично монарху, но затем де-юре был переподчинён министру двора."
+    },
+    {
+        q: "Как Александр III отреагировал на давление родственников, рассчитывавших, что он станет «послушным орудием»?",
+        options: [
+            "Уступил и раздал ключевые посты братьям и дядям",
+            "Жёстко поставил родственников на место, вплоть до скандалов и рукоприкладства",
+            "Отрёкся от престола в пользу великого князя Владимира"
+        ],
+        correct: 1,
+        note: "Братья и дяди считали Александра III «малоумным» (кличка «бульдожка мака») и ждали послушания. Но император твёрдо встал на своём и жёстко поставил родственников на место — дело могло доходить до громких скандалов и даже рукоприкладства."
+    },
+    {
+        q: "Какова была главная цель Учреждения об Императорской фамилии 1886 года?",
+        options: [
+            "Отменить крепостное право для членов императорской фамилии",
+            "Сэкономить средства и намеренно ограничить влияние потомков",
+            "Уравнять великих князей в правах с министрами"
+        ],
+        correct: 1,
+        note: "Закон преследовал две цели: экономию средств на разросшейся семье и намеренное ограничение влияния потомков. Титул великого князя сохранялся лишь за детьми и внуками императора по мужской линии."
+    },
+    {
+        q: "Какую реакцию царедворцев вызвало Учреждение 1886 года?",
+        options: [
+            "Недовольство и протесты",
+            "Огромную поддержку — вспыхнула старая неприязнь Рюриковичей к «худородным» Романовым",
+            "Полное равнодушие"
+        ],
+        correct: 1,
+        note: "Закон нашёл огромную поддержку у потомственных царедворцев. В высшем свете открыто говорили: «Они — Рюриковичи, а мы — немцы-голштинцы, в коих и романовской крови не осталось»."
+    },
+    {
+        q: "Кому принадлежит жалоба: «Это всё петербургский высший свет, который радуется этой мере...»?",
+        options: [
+            "Великому князю Михаилу Николаевичу",
+            "Императору Александру III",
+            "Анне Вырубовой"
+        ],
+        correct: 0,
+        note: "Великий князь Михаил Николаевич с горечью жаловался: «Это всё петербургский высший свет, который радуется этой мере... а что сказали бы Долгорукие или Оболенские, если бы у их потомства отняли принадлежащий им титул и притом без суда, без совершения преступления?»."
+    },
+    {
+        q: "Что означал титул «князь императорской крови», появившийся после 1886 года?",
+        options: [
+            "Высший титул, равный великому князю",
+            "Положение Романовых «второго сорта» — ограничение в титулах и правах",
+            "Титул для министров, породнившихся с императорской семьёй"
+        ],
+        correct: 1,
+        note: "Князья императорской крови — это Романовы «второго сорта». Достаточно полистать мемуары Гавриила Константиновича, чтобы понять, каким весомым ударом это стало. Позже, в изгнании, Кирилл Владимирович начал свою политику с возвращения своим сторонникам титулов и прав великих князей."
+    },
+    {
+        q: "Какая вертикаль власти выстроилась при Николае II?",
+        options: [
+            "Император → Министры → Двор → Великие князья",
+            "Император → Двор (доверенные чины) → Министры",
+            "Император → Великие князья → Двор → Министры"
+        ],
+        correct: 1,
+        note: "Функции, ранее лежавшие на великих князьях, перешли к ближайшим царедворцам. Выстроилась небывалая ранее вертикаль: Император → Двор (доверенные чины) → Министры. Причём никак не наоборот."
+    },
+    {
+        q: "Почему Николай II оказался в физической изоляции в Царском Селе?",
+        options: [
+            "Из-за запрета Думы на выезд императора",
+            "Из-за тяжёлой болезни сына-цесаревича Алексея (гемофилия) и скандалов в семье",
+            "Из-за решения великих князей ограничить доступ к царю"
+        ],
+        correct: 1,
+        note: "Дополнительным фактором добровольной изоляции стала тяжёлая болезнь сына — цесаревича Алексея (гемофилия). Жизнь семьи была окутана тайной, доступ в «ближний круг» строго ограничен. Также свою роль сыграли скандальные любовные связи родственников и их вмешательство в дела."
+    },
+    {
+        q: "Кто стал главным «фильтром» между императором и министрами?",
+        options: [
+            "Великие князья",
+            "Дворцовый комендант",
+            "Председатель Совета министров"
+        ],
+        correct: 1,
+        note: "Ни один министр не мог элементарно увидеться с императором, минуя коменданта. Последний получал все возможные сводки и обладал колоссальной властью: управлял полицией, особыми подразделениями, а с 1914 года — секретным отделом."
+    },
+    {
+        q: "Что появилось в ведении Дворцового коменданта в 1914 году?",
+        options: [
+            "Секретный отдел, занимавшийся аналитической работой, в том числе по внутриполитическим темам",
+            "Государственная дума",
+            "Отдельный министерский кабинет"
+        ],
+        correct: 0,
+        note: "С 1914 года появился секретный отдел, занимавшийся массированной аналитической работой не только по «дворцовым», но и по внутриполитическим темам. Правительственные учреждения были обязаны оперативно передавать коменданту сведения, которые могли быть сочтены полезными, — то есть фактически любые."
+    },
+    {
+        q: "Кто такой Александр Сергеевич Танеев?",
+        options: [
+            "Дворцовый комендант при Николае II",
+            "Обер-гофмейстер, главноуправляющий Собственной Е.И.В. Канцелярией (1896–1917)",
+            "Министр иностранных дел"
+        ],
+        correct: 1,
+        note: "А.С. Танеев — обер-гофмейстер, главноуправляющий Собственной Его Императорского Величества Канцелярией. Должность была фактически семейной: его отец, Сергей Александрович Танеев, также занимал этот пост. Через Танеева проходили все формальные обращения к императору."
+    },
+    {
+        q: "Какая родственная связь соединяла Анну Вырубову с придворным кланом?",
+        options: [
+            "Она была женой Дворцового коменданта",
+            "Она была родной дочерью А.С. Танеева, главноуправляющего Канцелярией",
+            "Она была племянницей великого князя Михаила Николаевича"
+        ],
+        correct: 1,
+        note: "Знаменитая Анна Вырубова, ближайшая подруга императрицы Александры Фёдоровны, была родной дочерью А.С. Танеева. «Ближний круг» Царского Села замыкался кровными узами: главноуправляющий Канцелярией → его дочь-фрейлина → императрица."
+    },
+    {
+        q: "Что усиливало «министерскую чехарду» в последние годы перед революцией?",
+        options: [
+            "Министры пользовались полной свободой и часто менялись по собственному желанию",
+            "Жёсткий контроль связей и контактов министров: за провинность или связь с опальными «дворами» можно было моментально лишиться должности",
+            "Отсутствие императора за границей"
+        ],
+        correct: 1,
+        note: "Все связи и контакты министров строго контролировались, доступ к императору даже в экстренных ситуациях был возможен только через коменданта. За любую провинность или появление не в том салоне чиновники моментально могли лишиться должности. Министры менялись, но ничего не решали."
+    },
+    {
+        q: "Назовите последнего Дворцового коменданта.",
+        options: [
+            "В.Н. Воейков",
+            "П.П. Гессе",
+            "Д.Ф. Трепов"
+        ],
+        correct: 0,
+        note: "Последним дворцовым комендантом был Владимир Николаевич Воейков (1868–1947). Он занимал эту должность с 25 декабря 1913 года по 1917 год. Его мемуары так и называются: «С царем и без Царя: Воспоминания последнего дворцового коменданта Государя Императора Николая II»."
+    },
+    {
+        q: "Назовите 3 основные придворные должности последнего царствования.",
+        options: [
+            "Министр Двора, Дворцовый комендант, главноуправляющий С.Е.И.В.К.",
+            "Министр внутренних дел, обер-прокурор Синода, председатель Совета министров",
+            "Городской голова, генерал-губернатор, сенатор"
+        ],
+        correct: 0,
+        note: "Три ключевые придворные должности, в руках которых оказалась реальная власть в последние годы империи, — это Министр Императорского Двора, Дворцовый комендант и главноуправляющий Собственной Его Императорского Величества Канцелярией. Именно они, а не министры, имели непосредственный доступ к императору и контролировали информационные потоки."
+    }
+];
+
+let current = 0;
+let score = 0;
+
+function renderQuestion() {
+    const q = questions[current];
+    document.getElementById('counter').textContent = `Вопрос ${current + 1} / ${questions.length}`;
+    document.getElementById('progressFill').style.width = `${(current / questions.length) * 100}%`;
+    document.getElementById('questionText').textContent = `${current + 1}. ${q.q}`;
+
+    const optionsArea = document.getElementById('optionsArea');
+    optionsArea.innerHTML = '';
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(i, btn);
+        optionsArea.appendChild(btn);
+    });
+
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    fb.innerHTML = '';
+    document.getElementById('nextBtn').classList.remove('show');
+}
+
+function selectAnswer(index, btn) {
+    const q = questions[current];
+    const allOptions = document.querySelectorAll('.option');
+    allOptions.forEach(o => { o.classList.add('disabled'); o.onclick = null; });
+
+    const fb = document.getElementById('feedback');
+    if (index === q.correct) {
+        btn.classList.add('correct');
+        score++;
+        fb.className = 'feedback ok show';
+        fb.innerHTML = `<strong>✅ Верно!</strong>${q.note}`;
+    } else {
+        btn.classList.add('incorrect');
+        allOptions[q.correct].classList.add('correct');
+        fb.className = 'feedback no show';
+        fb.innerHTML = `<strong>❌ Неверно.</strong> Правильный ответ: <em>${q.options[q.correct]}</em>.<br><br>${q.note}`;
+    }
+
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.classList.add('show');
+    nextBtn.textContent = current === questions.length - 1 ? 'Показать результат →' : 'Следующий вопрос →';
+    nextBtn.onclick = nextQuestion;
+}
+
+function nextQuestion() {
+    current++;
+    if (current < questions.length) {
+        renderQuestion();
+    } else {
+        showResult();
+    }
+}
+
+function showResult() {
+    document.getElementById('quizArea').style.display = 'none';
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('counter').textContent = 'Завершено';
+    const resultArea = document.getElementById('resultArea');
+    resultArea.classList.add('show');
+
+    const scoreBig = document.getElementById('scoreBig');
+    scoreBig.textContent = `${score} / ${questions.length}`;
+    const resultText = document.getElementById('resultText');
+
+    if (score >= 17) {
+        scoreBig.className = 'score-big good';
+        resultText.textContent = 'Блестяще! Вы отлично разбираетесь в придворных механизмах последних Романовых. Такие знания — редкость.';
+    } else if (score >= 11) {
+        scoreBig.className = 'score-big mid';
+        resultText.textContent = 'Хороший результат! Основы вы усвоили, но некоторые нюансы (клан Танеевых, роль коменданта, персоналии) стоит повторить.';
+    } else {
+        scoreBig.className = 'score-big bad';
+        resultText.textContent = 'Есть над чем поработать. Перечитайте статью — и попробуйте снова. Придворные интриги Романовых — это целая вселенная!';
+    }
+}
+
+function restart() {
+    current = 0;
+    score = 0;
+    document.getElementById('resultArea').classList.remove('show');
+    document.getElementById('quizArea').style.display = 'block';
+    renderQuestion();
+}
+
+renderQuestion();
+</script>
+
+</body>
+</html>
