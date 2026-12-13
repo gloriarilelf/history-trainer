@@ -257,6 +257,27 @@ const questions = [
 let current = 0;
 let score = 0;
 
+// --- ФУНКЦИЯ ОТПРАВКИ СТАТИСТИКИ В GOOGLE ТАБЛИЦУ ---
+function sendAnalytics(questionId, questionText, selectedOption, isCorrect) {
+    // ВНИМАНИЕ! ЗАМЕНИТЕ ССЫЛКУ НИЖЕ НА ВАШУ ИЗ GOOGLE APPS SCRIPT (заканчивается на /exec)
+    const url = 'ВСТАВЬ_СЮДА_ТВОЮ_ССЫЛКУ_ИЗ_ШАГА_4'; 
+
+    const data = {
+        questionId: questionId,
+        questionText: questionText,
+        selectedOption: selectedOption,
+        isCorrect: isCorrect
+    };
+
+    fetch(url, {
+        method: 'POST',
+        mode: 'no-cors', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    }).catch(error => console.error('Ошибка отправки аналитики:', error));
+}
+// -----------------------------------------------------
+
 function renderQuestion() {
     const q = questions[current];
     document.getElementById('counter').textContent = `Вопрос ${current + 1} / ${questions.length}`;
@@ -281,6 +302,10 @@ function renderQuestion() {
 
 function selectAnswer(index, btn) {
     const q = questions[current];
+    
+    // Отправляем данные в таблицу при каждом клике
+    sendAnalytics(current + 1, q.q, q.options[index], index === q.correct);
+
     const allOptions = document.querySelectorAll('.option');
     allOptions.forEach(o => { o.classList.add('disabled'); o.onclick = null; });
 
